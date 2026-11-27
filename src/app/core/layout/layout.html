@@ -1,0 +1,33 @@
+<mat-sidenav-container class="contenedor">
+  <mat-sidenav #nav [mode]="esMovil() ? 'over' : 'side'" [opened]="!esMovil()" class="menu">
+    <div class="marca">Inspectoría</div>
+    <mat-nav-list>
+      @for (item of menu; track item.ruta) {
+        <a mat-list-item [routerLink]="item.ruta" routerLinkActive="activo"
+           (click)="esMovil() && nav.close()">
+          <mat-icon matListItemIcon>{{ item.icono }}</mat-icon>
+          <span matListItemTitle>{{ item.texto }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar color="primary">
+      @if (esMovil()) {
+        <button mat-icon-button (click)="nav.toggle()" aria-label="Abrir menú">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <span>Gestión de casos</span>
+      <span class="espacio"></span>
+      @if (!esMovil()) { <span class="email">{{ auth.usuario()?.email }}</span> }
+      <button mat-icon-button (click)="salir()" aria-label="Cerrar sesión">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </mat-toolbar>
+    <main class="contenido">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
