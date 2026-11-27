@@ -22,7 +22,8 @@ export class AuthService {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin,
+        // baseURI incluye la subcarpeta (ej. GitHub Pages: /app-gestion-persona/).
+        redirectTo: document.baseURI,
         // Sugiere a Google mostrar solo cuentas del dominio del colegio.
         queryParams: { hd: environment.dominioPermitido, prompt: 'select_account' },
       },
