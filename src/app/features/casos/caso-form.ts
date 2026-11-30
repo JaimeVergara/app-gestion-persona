@@ -10,10 +10,13 @@ import {
   TIPOS_CASO, TipoCaso, opciones,
 } from '../../models';
 import { CasosService } from './casos.service';
+import { AvancesService } from './avances.service';
 
 export interface CasoFormData {
   caso: Caso | null;
   inspectores: Inspector[];
+  /** El admin puede editar todos los datos; un inspector solo estado y observaciones. */
+  esAdmin: boolean;
 }
 
 /** Diálogo para crear o editar un caso. */
@@ -24,7 +27,9 @@ export interface CasoFormData {
     MatSelectModule, MatButtonModule,
   ],
   template: `
-    <h2 mat-dialog-title>{{ caso ? 'Editar caso #' + caso.folio : 'Nuevo caso' }}</h2>
+    <h2 mat-dialog-title>
+      {{ !caso ? 'Nuevo caso' : (soloLectura ? 'Caso #' : 'Editar caso #') + caso.folio }}
+    </h2>
     <form [formGroup]="form" (ngSubmit)="guardar()">
       <mat-dialog-content>
         <div class="grilla">
@@ -83,12 +88,23 @@ export interface CasoFormData {
             <mat-label>Fecha límite</mat-label>
             <input matInput type="date" formControlName="fecha_limite" />
           </mat-form-field>
+
+          @if (caso) {
+            <mat-form-field class="completo">
+              <mat-label>Observaciones</mat-label>
+              <textarea matInput formControlName="observacion" rows="3"
+                        placeholder="Se agregan a la bitácora del caso"></textarea>
+              @if (soloLectura) {
+                <mat-hint>Solo puedes cambiar el estado y agregar observaciones.</mat-hint>
+              }
+            </mat-form-field>
+          }
         </div>
         @if (error()) { <p class="error">{{ error() }}</p> }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" mat-dialog-close>Cancelar</button>
-        <button mat-flat-button type="submit" [disabled]="form.invalid || guardando()">Guardar</button>
+        <button mat-flat-button type="submit" [disabled]="form.invalid || guardando() || sinCambios()">Guardar</button>
       </mat-dialog-actions>
     </form>
   `,
@@ -104,7 +120,11 @@ export class CasoForm {
   private readonly servicio = inject(CasosService);
   private readonly ref = inject(MatDialogRef<CasoForm>);
 
+  private readonly avancesService = inject(AvancesService);
+
   protected readonly caso = this.data.caso;
+  /** Un inspector que edita un caso existente no puede cambiar sus datos. */
+  protected readonly soloLectura = !!this.caso && !this.data.esAdmin;
   // Activos, más el asignado actual aunque esté inactivo (para no perderlo al editar).
   protected readonly inspectoresActivos = this.data.inspectores.filter(
     i => i.activo || i.id === this.caso?.inspector_id,
@@ -127,12 +147,27 @@ export class CasoForm {
     estado: [this.caso?.estado ?? ('nuevo' as EstadoCaso)],
     inspector_id: [this.caso?.inspector_id ?? (null as string | null)],
     fecha_limite: [this.caso?.fecha_limite ?? ''],
+    observacion: [''],
   });
+
+  constructor() {
+    if (this.soloLectura) {
+      for (const [nombre, control] of Object.entries(this.form.controls)) {
+        if (nombre !== 'estado' && nombre !== 'observacion') control.disable();
+      }
+    }
+  }
+
+  /** Para un inspector, no hay nada que guardar si no cambió el estado ni escribió algo. */
+  protected sinCambios(): boolean {
+    const v = this.form.getRawValue();
+    return this.soloLectura && v.estado === this.caso?.estado && !v.observacion.trim();
+  }
 
   protected async guardar(): Promise<void> {
     this.guardando.set(true);
     this.error.set(null);
-    const v = this.form.getRawValue();
+    const { observacion, ...v } = this.form.getRawValue();
     const finalizado = ESTADOS_FINALES.includes(v.estado);
     const datos = {
       ...v,
@@ -143,8 +178,36 @@ export class CasoForm {
       fecha_cierre: finalizado ? (this.caso?.fecha_cierre ?? new Date().toISOString()) : null,
     };
     try {
-      if (this.caso) await this.servicio.actualizar(this.caso.id, datos);
-      else await this.servicio.crear(datos);
+      const c = this.caso;
+      if (!c) {
+        await this.servicio.crear(datos);
+      } else {
+        if (this.soloLectura) {
+          if (v.estado !== c.estado) await this.servicio.cambiarEstado(c.id, v.estado);
+        } else {
+          await this.servicio.actualizar(c.id, datos);
+        }
+        // Todo cambio de estado y observación queda en la bitácora.
+        const ahora = new Date().toISOString();
+        if (v.estado !== c.estado) {
+          await this.avancesService.crear({
+            caso_id: c.id,
+            tipo: 'cambio_estado',
+            descripcion: `${ESTADOS_CASO[c.estado]} → ${ESTADOS_CASO[v.estado]}`,
+            porcentaje: finalizado ? 100 : null,
+            fecha: ahora,
+          });
+        }
+        if (observacion.trim()) {
+          await this.avancesService.crear({
+            caso_id: c.id,
+            tipo: 'nota',
+            descripcion: observacion.trim(),
+            porcentaje: null,
+            fecha: ahora,
+          });
+        }
+      }
       this.ref.close(true);
     } catch (e: any) {
       console.error(e);

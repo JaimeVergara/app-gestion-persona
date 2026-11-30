@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/casos/casos-lista').then(m => m.CasosLista),
       },
       {
+        path: 'casos/:id',
+        title: 'Detalle del caso',
+        loadComponent: () => import('./features/casos/caso-detalle').then(m => m.CasoDetalle),
+      },
+      {
         path: 'inspectores',
         title: 'Inspectores',
         loadComponent: () =>

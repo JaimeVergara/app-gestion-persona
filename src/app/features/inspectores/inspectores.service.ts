@@ -4,6 +4,10 @@ import { Inspector } from '../../models';
 
 export type InspectorDatos = Pick<Inspector, 'nombre' | 'email' | 'telefono' | 'rol' | 'activo'>;
 
+/** true si el correo corresponde a un administrador activo de la lista. */
+export const esAdminEn = (inspectores: Inspector[], email?: string | null): boolean =>
+  !!email && inspectores.some(i => i.email === email.toLowerCase() && i.rol === 'admin' && i.activo);
+
 @Injectable({ providedIn: 'root' })
 export class InspectoresService {
   async listar(): Promise<Inspector[]> {

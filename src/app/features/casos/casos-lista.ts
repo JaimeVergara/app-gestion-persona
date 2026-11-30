@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,14 +12,15 @@ import { MatDialog } from '@angular/material/dialog';
 import {
   ESTADOS_CASO, ESTADOS_FINALES, Inspector, PRIORIDADES, TIPOS_CASO, opciones,
 } from '../../models';
-import { InspectoresService } from '../inspectores/inspectores.service';
+import { InspectoresService, esAdminEn } from '../inspectores/inspectores.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { CasoConInspector, CasosService } from './casos.service';
 import { CasoForm, CasoFormData } from './caso-form';
 
 @Component({
   selector: 'app-casos-lista',
   imports: [
-    DatePipe, MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule,
+    DatePipe, RouterLink, MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatProgressBarModule,
   ],
   template: `
@@ -105,11 +107,13 @@ import { CasoForm, CasoFormData } from './caso-form';
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let c">
-              <button mat-icon-button (click)="abrir(c)" aria-label="Editar"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button (click)="abrir(c); $event.stopPropagation()" aria-label="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columnas"></tr>
-          <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
+          <tr mat-row *matRowDef="let fila; columns: columnas" class="fila" [routerLink]="['/casos', fila.id]"></tr>
         </table>
       </div>
     }
@@ -119,6 +123,8 @@ import { CasoForm, CasoFormData } from './caso-form';
     .filtros { display: flex; flex-wrap: wrap; gap: 12px; }
     .filtros mat-form-field { flex: 1 1 180px; }
     .tabla { overflow-x: auto; }
+    .fila { cursor: pointer; }
+    .fila:hover { background: rgba(0, 0, 0, 0.04); }
     .error, .vencido { color: #b3261e; font-weight: 500; }
     .etiqueta { padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; }
     .p-baja { background: #e8f5e9; }
@@ -131,6 +137,7 @@ export class CasosLista {
   private readonly casosService = inject(CasosService);
   private readonly inspectoresService = inject(InspectoresService);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
 
   protected readonly casos = signal<CasoConInspector[]>([]);
   protected readonly inspectores = signal<Inspector[]>([]);
@@ -176,7 +183,11 @@ export class CasosLista {
   }
 
   protected abrir(caso?: CasoConInspector): void {
-    const data: CasoFormData = { caso: caso ?? null, inspectores: this.inspectores() };
+    const data: CasoFormData = {
+      caso: caso ?? null,
+      inspectores: this.inspectores(),
+      esAdmin: esAdminEn(this.inspectores(), this.auth.usuario()?.email),
+    };
     this.dialog
       .open(CasoForm, { data, width: '720px', maxWidth: '95vw' })
       .afterClosed()
