@@ -24,8 +24,6 @@ import { environment } from '../../../environments/environment';
             <li><mat-icon>insights</mat-icon> Panel con vencimientos y carga de trabajo</li>
           </ul>
         </div>
-
-        <small class="pie">Colegio Gracia y Paz</small>
       </section>
 
       <section class="lado-form">
@@ -97,7 +95,7 @@ import { environment } from '../../../environments/environment';
 
     .lado-form { display: grid; place-items: center; padding: 24px; background: var(--fondo-app); }
     .tarjeta {
-      width: 100%; max-width: 380px; padding: 40px 32px;
+      width: 100%; max-width: 380px; padding: 40px 28px; box-sizing: border-box;
       background: var(--mat-sys-surface); border-radius: 24px; box-shadow: var(--sombra);
       text-align: center;
     }

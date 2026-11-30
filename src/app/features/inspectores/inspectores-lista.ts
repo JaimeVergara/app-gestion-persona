@@ -14,7 +14,7 @@ import { InspectorForm } from './inspector-form';
   selector: 'app-inspectores-lista',
   imports: [MatTableModule, MatButtonModule, MatIconModule, MatChipsModule, MatProgressBarModule],
   template: `
-    <div class="encabezado">
+    <div class="encabezado-pagina">
       <h1>Inspectores</h1>
       @if (esAdmin()) {
         <button mat-flat-button (click)="abrir()"><mat-icon>add</mat-icon> Agregar</button>
@@ -65,7 +65,6 @@ import { InspectorForm } from './inspector-form';
     }
   `,
   styles: `
-    .encabezado { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .tabla { overflow-x: auto; }
     .error { color: #b3261e; }
   `,

@@ -83,6 +83,43 @@ h2 {
   border-radius: 999px !important;
 }
 
+// Campos de formulario más bajos (filtros).
+.compacto {
+  @include mat.form-field-density(-4);
+}
+
+// Encabezado de página: título + acciones, con espacio antes del contenido.
+.encabezado-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+
+  h1 { margin: 0; }
+}
+
+// Etiquetas tipo "píldora" para estado y prioridad.
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.p-baja { background: #e7f6ec; color: #1e7b3c; }
+.p-media { background: #e6f0ff; color: #1d4ed8; }
+.p-alta { background: #fff1e0; color: #b45309; }
+.p-urgente { background: #fde8e8; color: #b3261e; }
+.e-nuevo { background: #ede9fe; color: #6d28d9; }
+.e-en_proceso { background: #e6f0ff; color: #1d4ed8; }
+.e-en_seguimiento { background: #fff7d6; color: #92600a; }
+.e-resuelto { background: #e7f6ec; color: #1e7b3c; }
+.e-cerrado { background: #eef0f3; color: #475569; }
+
 // Diálogos redondeados.
 .mat-mdc-dialog-surface {
   border-radius: 20px !important;

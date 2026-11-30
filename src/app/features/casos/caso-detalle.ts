@@ -43,14 +43,20 @@ const ahoraLocal = () => {
     MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule,
   ],
   template: `
-    <a mat-button routerLink="/casos"><mat-icon>arrow_back</mat-icon> Volver a casos</a>
+    <a mat-button class="volver" routerLink="/casos"><mat-icon>arrow_back</mat-icon> Volver a casos</a>
 
     @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (caso(); as c) {
-      <div class="encabezado">
-        <h1>#{{ c.folio }} · {{ c.titulo }}</h1>
+      <div class="encabezado-pagina">
+        <div>
+          <h1>#{{ c.folio }} · {{ c.titulo }}</h1>
+          <div class="pills">
+            <span class="pill" [class]="'e-' + c.estado">{{ textoEstado[c.estado] }}</span>
+            <span class="pill" [class]="'p-' + c.prioridad">{{ textoPrioridad[c.prioridad] }}</span>
+          </div>
+        </div>
         <button mat-stroked-button (click)="editar(c)"><mat-icon>edit</mat-icon> Editar</button>
       </div>
 
@@ -121,7 +127,7 @@ const ahoraLocal = () => {
         @for (a of avances(); track a.id) {
           <li>
             <mat-icon class="icono">{{ iconoAvance(a.tipo) }}</mat-icon>
-            <div>
+            <div class="entrada">
               <div class="meta">
                 <strong>{{ textoAvance(a.tipo) }}</strong>
                 · {{ a.fecha | date: 'dd-MM-yyyy HH:mm' }}
@@ -136,22 +142,41 @@ const ahoraLocal = () => {
     }
   `,
   styles: `
-    .encabezado { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .bloque { margin-bottom: 16px; }
-    .datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .datos span { display: block; font-size: 0.75rem; opacity: 0.7; }
-    .descripcion { white-space: pre-wrap; margin-top: 16px; }
-    .estado { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 16px; }
-    .progreso { flex: 1 1 200px; }
+    .volver { margin: 0 0 12px -12px; }
+    .pills { display: flex; gap: 6px; margin-top: 8px; }
+    .bloque { margin-bottom: 20px; }
+    .bloque mat-card-content { padding: 20px; }
+    .bloque mat-card-header + mat-card-content { padding-top: 12px; }
+    .datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .datos span { display: block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+                  letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); margin-bottom: 2px; }
+    .descripcion { white-space: pre-wrap; margin: 20px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--fondo-app); }
+    .estado { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; margin-top: 20px; }
+    .progreso { flex: 1 1 200px; display: grid; gap: 6px; font-size: 0.85rem; }
     .form-avance { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; }
     .completo { grid-column: 1 / -1; }
-    .acciones { display: flex; justify-content: flex-end; }
-    @media (max-width: 600px) { .form-avance { grid-template-columns: 1fr; } }
-    .linea-tiempo { list-style: none; padding: 0; border-left: 2px solid #ccc; margin-left: 12px; }
-    .linea-tiempo li { display: flex; gap: 12px; padding: 0 0 16px 0; margin-left: -13px; }
-    .icono { background: var(--mat-sys-surface, #fff); color: var(--mat-sys-primary, #1976d2); }
-    .meta { font-size: 0.85rem; }
-    .linea-tiempo p { margin: 4px 0 0; white-space: pre-wrap; }
+    .acciones { display: flex; justify-content: flex-end; margin-top: 4px; }
+    h2 { margin: 28px 0 16px; }
+    .linea-tiempo { list-style: none; padding: 0; margin: 0 0 0 18px; border-left: 2px solid rgb(15 23 42 / 0.1); }
+    .linea-tiempo li { display: flex; gap: 12px; padding-bottom: 16px; margin-left: -19px; }
+    .icono {
+      flex: none; width: 20px; height: 20px; font-size: 20px; padding: 8px; box-sizing: content-box;
+      border-radius: 50%; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container);
+    }
+    .entrada { flex: 1; min-width: 0; padding: 12px 16px; border-radius: 14px; background: var(--mat-sys-surface); box-shadow: var(--sombra); }
+    .meta { font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }
+    .meta strong { color: var(--mat-sys-on-surface); }
+    .linea-tiempo p { margin: 6px 0 0; white-space: pre-wrap; }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 1.3rem; }
+      .encabezado-pagina > button { width: 100%; }
+      .bloque mat-card-content { padding: 16px; }
+      .estado mat-form-field { width: 100%; }
+      .form-avance { grid-template-columns: 1fr; }
+      .acciones button { width: 100%; }
+      .entrada { padding: 10px 12px; }
+    }
     .error { color: #b3261e; }
   `,
 })
@@ -180,6 +205,7 @@ export class CasoDetalle {
     .map(valor => ({ valor, texto: TIPOS_AVANCE[valor].texto }));
   protected readonly textoTipo: Record<string, string> = TIPOS_CASO;
   protected readonly textoPrioridad: Record<string, string> = PRIORIDADES;
+  protected readonly textoEstado: Record<string, string> = ESTADOS_CASO;
 
   /** % del avance más reciente que lo indique; 100 si el caso está finalizado. */
   protected readonly porcentaje = computed(() => {

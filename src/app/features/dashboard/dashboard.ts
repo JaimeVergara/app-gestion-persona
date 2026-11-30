@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatIconModule } from '@angular/material/icon';
 import { ESTADOS_CASO, ESTADOS_FINALES, TIPOS_CASO } from '../../models';
 import { CasoConInspector, CasosService } from '../casos/casos.service';
 
@@ -25,7 +26,7 @@ const contar = (items: string[]): Barra[] => {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, RouterLink, MatCardModule, MatProgressBarModule],
+  imports: [DatePipe, RouterLink, MatCardModule, MatProgressBarModule, MatIconModule],
   template: `
     <h1>Dashboard</h1>
     @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
@@ -33,17 +34,25 @@ const contar = (items: string[]): Barra[] => {
 
     @if (!cargando() && !error()) {
       <div class="indicadores">
-        <a class="indicador" routerLink="/casos">
-          <span class="numero">{{ activos().length }}</span><span>Casos activos</span>
+        <a class="indicador azul" routerLink="/casos">
+          <mat-icon>folder_open</mat-icon>
+          <span class="numero">{{ activos().length }}</span>
+          <span class="texto">Casos activos</span>
         </a>
-        <div class="indicador" [class.alerta]="vencidos().length">
-          <span class="numero">{{ vencidos().length }}</span><span>Vencidos</span>
+        <div class="indicador rojo" [class.alerta]="vencidos().length">
+          <mat-icon>event_busy</mat-icon>
+          <span class="numero">{{ vencidos().length }}</span>
+          <span class="texto">Vencidos</span>
         </div>
-        <div class="indicador" [class.alerta]="urgentes()">
-          <span class="numero">{{ urgentes() }}</span><span>Urgentes o alta prioridad</span>
+        <div class="indicador naranjo" [class.alerta]="urgentes()">
+          <mat-icon>priority_high</mat-icon>
+          <span class="numero">{{ urgentes() }}</span>
+          <span class="texto">Urgentes o alta prioridad</span>
         </div>
-        <div class="indicador">
-          <span class="numero">{{ cerradosMes() }}</span><span>Resueltos este mes</span>
+        <div class="indicador verde">
+          <mat-icon>task_alt</mat-icon>
+          <span class="numero">{{ cerradosMes() }}</span>
+          <span class="texto">Resueltos este mes</span>
         </div>
       </div>
 
@@ -96,12 +105,34 @@ const contar = (items: string[]): Barra[] => {
     }
   `,
   styles: `
-    .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .indicador { display: flex; flex-direction: column; padding: 16px; border-radius: 12px;
-                 background: var(--mat-sys-surface-container, #f3f3f3); color: inherit; text-decoration: none; }
-    .indicador .numero { font-size: 2rem; font-weight: 500; }
+    .indicadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .indicador {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 20px; border-radius: var(--radio);
+      background: var(--mat-sys-surface); box-shadow: var(--sombra);
+      color: inherit; text-decoration: none;
+    }
+    .indicador mat-icon {
+      width: 24px; height: 24px; padding: 8px; box-sizing: content-box;
+      border-radius: 12px; margin-bottom: 6px;
+    }
+    .azul mat-icon { background: #e6f0ff; color: #1d4ed8; }
+    .rojo mat-icon { background: #fde8e8; color: #b3261e; }
+    .naranjo mat-icon { background: #fff1e0; color: #b45309; }
+    .verde mat-icon { background: #e7f6ec; color: #1e7b3c; }
+    .indicador .numero { font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+    .indicador .texto { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     .indicador.alerta .numero { color: #b3261e; }
     .grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .grilla mat-card-content { padding-top: 12px; }
+    @media (max-width: 900px) { .indicadores { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) {
+      .indicadores { gap: 12px; margin-bottom: 16px; }
+      .indicador { padding: 16px; }
+      .indicador .numero { font-size: 1.6rem; }
+      .grilla { grid-template-columns: 1fr; gap: 12px; }
+      .barra { grid-template-columns: 110px 1fr 28px; }
+    }
     .barra { display: grid; grid-template-columns: 140px 1fr 32px; align-items: center; gap: 8px; margin: 6px 0; }
     .barra span { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pista { background: rgba(0, 0, 0, 0.06); border-radius: 4px; height: 10px; }

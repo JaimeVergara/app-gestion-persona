@@ -24,18 +24,18 @@ import { CasoForm, CasoFormData } from './caso-form';
     MatInputModule, MatSelectModule, MatProgressBarModule,
   ],
   template: `
-    <div class="encabezado">
+    <div class="encabezado-pagina">
       <h1>Casos</h1>
       <button mat-flat-button (click)="abrir()"><mat-icon>add</mat-icon> Nuevo caso</button>
     </div>
 
-    <div class="filtros">
-      <mat-form-field>
+    <div class="filtros compacto">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Buscar estudiante o título</mat-label>
         <input matInput (input)="texto.set($any($event.target).value)" />
         <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Estado</mat-label>
         <mat-select [value]="estado()" (selectionChange)="estado.set($event.value)">
           <mat-option value="activos">Activos</mat-option>
@@ -43,14 +43,14 @@ import { CasoForm, CasoFormData } from './caso-form';
           @for (o of estados; track o.valor) { <mat-option [value]="o.valor">{{ o.texto }}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Tipo</mat-label>
         <mat-select [value]="tipo()" (selectionChange)="tipo.set($event.value)">
           <mat-option value="">Todos</mat-option>
           @for (o of tipos; track o.valor) { <mat-option [value]="o.valor">{{ o.texto }}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Inspector</mat-label>
         <mat-select [value]="inspector()" (selectionChange)="inspector.set($event.value)">
           <mat-option value="">Todos</mat-option>
@@ -87,12 +87,14 @@ import { CasoForm, CasoFormData } from './caso-form';
           <ng-container matColumnDef="prioridad">
             <th mat-header-cell *matHeaderCellDef>Prioridad</th>
             <td mat-cell *matCellDef="let c">
-              <span class="etiqueta" [class]="'p-' + c.prioridad">{{ textoPrioridad[c.prioridad] }}</span>
+              <span class="pill" [class]="'p-' + c.prioridad">{{ textoPrioridad[c.prioridad] }}</span>
             </td>
           </ng-container>
           <ng-container matColumnDef="estado">
             <th mat-header-cell *matHeaderCellDef>Estado</th>
-            <td mat-cell *matCellDef="let c">{{ textoEstado[c.estado] }}</td>
+            <td mat-cell *matCellDef="let c">
+              <span class="pill" [class]="'e-' + c.estado">{{ textoEstado[c.estado] }}</span>
+            </td>
           </ng-container>
           <ng-container matColumnDef="inspector">
             <th mat-header-cell *matHeaderCellDef>Inspector</th>
@@ -116,21 +118,67 @@ import { CasoForm, CasoFormData } from './caso-form';
           <tr mat-row *matRowDef="let fila; columns: columnas" class="fila" [routerLink]="['/casos', fila.id]"></tr>
         </table>
       </div>
+
+      <!-- En celular: tarjetas en vez de tabla -->
+      <div class="tarjetas">
+        @for (c of filtrados(); track c.id) {
+          <a class="tarjeta-caso" [routerLink]="['/casos', c.id]">
+            <div class="fila-sup">
+              <span class="folio">#{{ c.folio }}</span>
+              <span class="pill" [class]="'e-' + c.estado">{{ textoEstado[c.estado] }}</span>
+              <span class="pill" [class]="'p-' + c.prioridad">{{ textoPrioridad[c.prioridad] }}</span>
+              <button mat-icon-button class="editar" (click)="abrir(c); $event.preventDefault(); $event.stopPropagation()"
+                      aria-label="Editar"><mat-icon>edit</mat-icon></button>
+            </div>
+            <div class="titulo">{{ c.titulo }}</div>
+            <div class="detalle">{{ c.estudiante_nombre }} · {{ c.curso }} · {{ textoTipo[c.tipo] }}</div>
+            <div class="detalle">
+              <mat-icon>person</mat-icon> {{ c.inspector?.nombre ?? 'Sin asignar' }}
+              @if (c.fecha_limite) {
+                <span [class.vencido]="vencido(c)"><mat-icon>event</mat-icon> {{ c.fecha_limite | date: 'dd-MM-yyyy' }}</span>
+              }
+            </div>
+          </a>
+        }
+      </div>
     }
   `,
   styles: `
-    .encabezado { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .filtros { display: flex; flex-wrap: wrap; gap: 12px; }
-    .filtros mat-form-field { flex: 1 1 180px; }
-    .tabla { overflow-x: auto; }
+    .filtros {
+      display: grid;
+      grid-template-columns: 2fr repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
     .fila { cursor: pointer; }
-    .fila:hover { background: rgba(0, 0, 0, 0.04); }
+    .fila:hover { background: rgb(15 23 42 / 0.03); }
     .error, .vencido { color: #b3261e; font-weight: 500; }
-    .etiqueta { padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; }
-    .p-baja { background: #e8f5e9; }
-    .p-media { background: #e3f2fd; }
-    .p-alta { background: #fff3e0; }
-    .p-urgente { background: #ffebee; color: #b3261e; }
+    .tarjetas { display: none; }
+
+    @media (max-width: 900px) {
+      .filtros { grid-template-columns: 1fr 1fr; }
+      .filtros mat-form-field:first-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 600px) {
+      .tabla { display: none; }
+      .tarjetas { display: flex; flex-direction: column; gap: 12px; }
+      .tarjeta-caso {
+        display: block; padding: 14px 16px;
+        background: var(--mat-sys-surface); border-radius: var(--radio); box-shadow: var(--sombra);
+        color: inherit; text-decoration: none;
+      }
+      .fila-sup { display: flex; align-items: center; gap: 6px; }
+      .folio { font-weight: 700; margin-right: 2px; }
+      .editar { margin-left: auto; margin-right: -8px; }
+      .titulo { font-weight: 600; margin: 6px 0 4px; }
+      .detalle {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+        font-size: 0.82rem; color: var(--mat-sys-on-surface-variant); margin-top: 2px;
+      }
+      .detalle span { display: inline-flex; align-items: center; gap: 4px; }
+      .detalle mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    }
   `,
 })
 export class CasosLista {
