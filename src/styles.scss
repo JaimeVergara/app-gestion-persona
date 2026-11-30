@@ -1,8 +1,4 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Tema de Angular Material 3 + estilos globales de la app.
 @use '@angular/material' as mat;
 
 html {
@@ -10,30 +6,84 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$blue-palette,
+        tertiary: mat.$violet-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'Inter, sans-serif',
+        brand-family: 'Inter, sans-serif',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
     )
   );
 }
 
-body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
+:root {
+  --radio: 16px;
+  --sombra: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.06);
+  --fondo-app: #f5f7fb;
+  --degradado: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
+}
 
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
+body {
+  color-scheme: light;
+  background-color: var(--fondo-app);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
+  -webkit-font-smoothing: antialiased;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+}
+
+h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+// Tarjetas: más redondeadas y con sombra suave.
+.mat-mdc-card {
+  border-radius: var(--radio) !important;
+  box-shadow: var(--sombra) !important;
+  background: var(--mat-sys-surface) !important;
+}
+
+// Tablas dentro de una "tarjeta".
+.tabla {
+  background: var(--mat-sys-surface);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  overflow-x: auto;
+}
+
+.mat-mdc-table {
+  background: transparent !important;
+
+  .mat-mdc-header-cell {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+// Botones con forma de píldora.
+.mat-mdc-button-base:not(.mat-mdc-icon-button) {
+  border-radius: 999px !important;
+}
+
+// Diálogos redondeados.
+.mat-mdc-dialog-surface {
+  border-radius: 20px !important;
+}

@@ -1,31 +1,41 @@
 <mat-sidenav-container class="contenedor">
   <mat-sidenav #nav [mode]="esMovil() ? 'over' : 'side'" [opened]="!esMovil()" class="menu">
-    <div class="marca">Inspectoría</div>
-    <mat-nav-list>
+    <div class="marca">
+      <div class="logo"><mat-icon>shield_person</mat-icon></div>
+      <div>
+        <div class="nombre">Inspectoría</div>
+        <div class="sub">Gestión de casos</div>
+      </div>
+    </div>
+
+    <nav class="enlaces">
       @for (item of menu; track item.ruta) {
-        <a mat-list-item [routerLink]="item.ruta" routerLinkActive="activo"
+        <a class="enlace" [routerLink]="item.ruta" routerLinkActive="activo"
            (click)="esMovil() && nav.close()">
-          <mat-icon matListItemIcon>{{ item.icono }}</mat-icon>
-          <span matListItemTitle>{{ item.texto }}</span>
+          <mat-icon>{{ item.icono }}</mat-icon>
+          <span>{{ item.texto }}</span>
         </a>
       }
-    </mat-nav-list>
+    </nav>
+
+    <div class="usuario">
+      <div class="avatar">{{ iniciales() }}</div>
+      <div class="email" [title]="auth.usuario()?.email">{{ auth.usuario()?.email }}</div>
+      <button mat-icon-button (click)="salir()" aria-label="Cerrar sesión" title="Cerrar sesión">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
   </mat-sidenav>
 
-  <mat-sidenav-content>
-    <mat-toolbar color="primary">
-      @if (esMovil()) {
+  <mat-sidenav-content class="cuerpo">
+    @if (esMovil()) {
+      <header class="barra-movil">
         <button mat-icon-button (click)="nav.toggle()" aria-label="Abrir menú">
           <mat-icon>menu</mat-icon>
         </button>
-      }
-      <span>Gestión de casos</span>
-      <span class="espacio"></span>
-      @if (!esMovil()) { <span class="email">{{ auth.usuario()?.email }}</span> }
-      <button mat-icon-button (click)="salir()" aria-label="Cerrar sesión">
-        <mat-icon>logout</mat-icon>
-      </button>
-    </mat-toolbar>
+        <span class="nombre">Inspectoría</span>
+      </header>
+    }
     <main class="contenido">
       <router-outlet />
     </main>

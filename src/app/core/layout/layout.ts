@@ -1,12 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { map } from 'rxjs';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 
@@ -14,7 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
   selector: 'app-layout',
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
-    MatSidenavModule, MatToolbarModule, MatListModule, MatIconModule, MatButtonModule,
+    MatSidenavModule, MatIconModule, MatButtonModule,
   ],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
@@ -22,6 +20,12 @@ import { MatButtonModule } from '@angular/material/button';
 export class Layout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  /** Iniciales del correo para el avatar (ej. juan.perez@… → JP). */
+  protected readonly iniciales = computed(() => {
+    const usuario = (this.auth.usuario()?.email ?? '').split('@')[0];
+    return usuario.split(/[._-]/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?';
+  });
 
   protected async salir(): Promise<void> {
     await this.auth.logout();
