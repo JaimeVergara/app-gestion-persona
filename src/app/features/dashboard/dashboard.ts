@@ -4,12 +4,14 @@ import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatIconModule } from '@angular/material/icon';
-import { ESTADOS_CASO, ESTADOS_FINALES, Inspector, PRIORIDADES, PrioridadCaso, TIPOS_CASO } from '../../models';
+import {
+  ESTADOS_CASO, ESTADOS_FINALES, EstadoCaso, Inspector, PRIORIDADES, PrioridadCaso, TIPOS_CASO, opciones,
+} from '../../models';
 import { AuthService } from '../../core/auth/auth.service';
 import { InspectoresService } from '../inspectores/inspectores.service';
 import { CasoConAvances, CasosService } from '../casos/casos.service';
 
-interface Barra { etiqueta: string; valor: number; }
+interface Barra { etiqueta: string; valor: number; clave?: string; }
 
 type Vista = 'activos' | 'mios' | 'vencidos' | 'sin_movimiento' | 'sin_asignar';
 
@@ -21,6 +23,7 @@ interface FilaTablero {
   diasParaVencer: number | null; // negativo = vencido
   ultimo: CasoConAvances['avances'][number] | null;
   diasSinMovimiento: number;
+  finalizado: boolean;
 }
 
 /** Días sin movimiento a partir de los cuales un caso se marca como "estancado". */
@@ -71,6 +74,9 @@ export class Dashboard {
   protected readonly error = signal<string | null>(null);
   protected readonly vista = signal<Vista>('activos');
   protected readonly texto = signal('');
+  /** '' = todos los activos; o un estado específico (incluye resuelto/cerrado). */
+  protected readonly estado = signal<EstadoCaso | ''>('');
+  protected readonly estados = opciones(ESTADOS_CASO);
 
   protected readonly textoEstado: Record<string, string> = ESTADOS_CASO;
   protected readonly textoPrioridad: Record<string, string> = PRIORIDADES;
@@ -82,26 +88,35 @@ export class Dashboard {
     return this.inspectores().find(i => i.email === email)?.id ?? null;
   });
 
-  /** Todos los casos activos con sus datos calculados. */
-  private readonly filas = computed<FilaTablero[]>(() => {
+  /** Todos los casos con sus datos calculados. */
+  private readonly todas = computed<FilaTablero[]>(() => {
     const hoy = hoyISO();
-    return this.casos()
-      .filter(c => !ESTADOS_FINALES.includes(c.estado))
-      .map(c => {
-        const ultimo = c.avances[0] ?? null;
-        return {
-          caso: c,
-          porcentaje: c.avances.find(a => a.porcentaje !== null)?.porcentaje ?? 0,
-          diasAbierto: diasEntre(c.created_at, hoy),
-          diasParaVencer: c.fecha_limite ? diasEntre(hoy, c.fecha_limite) : null,
-          ultimo,
-          diasSinMovimiento: diasEntre(ultimo?.fecha ?? c.created_at, hoy),
-        };
-      });
+    return this.casos().map(c => {
+      const ultimo = c.avances[0] ?? null;
+      const finalizado = ESTADOS_FINALES.includes(c.estado);
+      return {
+        caso: c,
+        finalizado,
+        porcentaje: finalizado ? 100 : (c.avances.find(a => a.porcentaje !== null)?.porcentaje ?? 0),
+        // Un caso finalizado ya no "vence" ni se "estanca".
+        diasAbierto: diasEntre(c.created_at, finalizado && c.fecha_cierre ? c.fecha_cierre : hoy),
+        diasParaVencer: !finalizado && c.fecha_limite ? diasEntre(hoy, c.fecha_limite) : null,
+        ultimo,
+        diasSinMovimiento: finalizado ? 0 : diasEntre(ultimo?.fecha ?? c.created_at, hoy),
+      };
+    });
   });
 
-  protected readonly conteo = computed(() => {
-    const f = this.filas();
+  /** Casos activos (para indicadores y contadores). */
+  private readonly filas = computed(() => this.todas().filter(x => !x.finalizado));
+
+  /** Base del tablero según el selector de estado. */
+  private readonly base = computed(() => {
+    const e = this.estado();
+    return e ? this.todas().filter(x => x.caso.estado === e) : this.filas();
+  });
+
+  private contarVistas(f: FilaTablero[]): Record<Vista, number> {
     return {
       activos: f.length,
       mios: f.filter(x => x.caso.inspector_id === this.miId()).length,
@@ -109,10 +124,15 @@ export class Dashboard {
       sin_movimiento: f.filter(x => x.diasSinMovimiento >= DIAS_ESTANCADO).length,
       sin_asignar: f.filter(x => !x.caso.inspector_id).length,
     };
-  });
+  }
+
+  /** Indicadores de arriba: siempre sobre los casos activos. */
+  protected readonly kpi = computed(() => this.contarVistas(this.filas()));
+  /** Contadores de los filtros rápidos: sobre el estado elegido. */
+  protected readonly conteo = computed(() => this.contarVistas(this.base()));
 
   protected readonly vistas: { id: Vista; texto: string }[] = [
-    { id: 'activos', texto: 'Todos activos' },
+    { id: 'activos', texto: 'Todos' },
     { id: 'mios', texto: 'Mis casos' },
     { id: 'vencidos', texto: 'Vencidos' },
     { id: 'sin_movimiento', texto: `Sin movimiento (+${DIAS_ESTANCADO} días)` },
@@ -123,7 +143,7 @@ export class Dashboard {
   protected readonly tablero = computed(() => {
     const v = this.vista();
     const t = this.texto().trim().toLowerCase();
-    return this.filas()
+    return this.base()
       .filter(x =>
         v === 'activos' ||
         (v === 'mios' && x.caso.inspector_id === this.miId()) ||
@@ -152,7 +172,15 @@ export class Dashboard {
     return f.length ? Math.round(f.reduce((s, x) => s + x.porcentaje, 0) / f.length) : 0;
   });
 
-  protected readonly porEstado = computed(() => contar(this.casos().map(c => ESTADOS_CASO[c.estado])));
+  /** Barras por estado, en el orden del flujo; cada barra filtra el tablero. */
+  protected readonly porEstado = computed<Barra[]>(() =>
+    (Object.keys(ESTADOS_CASO) as EstadoCaso[])
+      .map(clave => ({
+        clave,
+        etiqueta: ESTADOS_CASO[clave],
+        valor: this.casos().filter(c => c.estado === clave).length,
+      }))
+      .filter(b => b.valor > 0));
   protected readonly porTipo = computed(() => contar(this.filas().map(x => TIPOS_CASO[x.caso.tipo])));
   protected readonly porInspector = computed(() =>
     contar(this.filas().map(x => x.caso.inspector?.nombre ?? 'Sin asignar')));
@@ -166,8 +194,27 @@ export class Dashboard {
     return (valor / max) * 100;
   }
 
+  /** Muestra en el tablero los casos de un estado (desde el selector o el gráfico). */
+  protected verEstado(estado: string, panel?: HTMLElement): void {
+    this.estado.set(estado as EstadoCaso | '');
+    this.vista.set('activos');
+    panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Desde los indicadores: vuelve a los activos y aplica el filtro rápido. */
+  protected verVista(v: Vista): void {
+    this.estado.set('');
+    this.vista.set(v);
+  }
+
   /** Texto corto para la fecha límite: "vence hoy", "en 3 días", "vencido hace 2 días". */
-  protected textoVence(dias: number | null): string {
+  protected textoVence(f: FilaTablero): string {
+    if (f.finalizado) {
+      return f.caso.fecha_cierre
+        ? `Cerrado el ${new Date(f.caso.fecha_cierre).toLocaleDateString('es-CL')}`
+        : 'Finalizado';
+    }
+    const dias = f.diasParaVencer;
     if (dias === null) return 'Sin fecha límite';
     if (dias === 0) return 'Vence hoy';
     if (dias > 0) return `En ${dias} día${dias === 1 ? '' : 's'}`;

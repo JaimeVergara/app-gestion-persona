@@ -5,19 +5,19 @@
 @if (!cargando() && !error()) {
   <!-- Indicadores: al hacer clic filtran el tablero -->
   <div class="indicadores">
-    <button class="indicador azul" (click)="vista.set('activos')">
+    <button class="indicador azul" (click)="verVista('activos')">
       <mat-icon>folder_open</mat-icon>
-      <span class="numero">{{ conteo().activos }}</span>
+      <span class="numero">{{ kpi().activos }}</span>
       <span class="texto">Casos activos</span>
     </button>
-    <button class="indicador rojo" [class.alerta]="conteo().vencidos" (click)="vista.set('vencidos')">
+    <button class="indicador rojo" [class.alerta]="kpi().vencidos" (click)="verVista('vencidos')">
       <mat-icon>event_busy</mat-icon>
-      <span class="numero">{{ conteo().vencidos }}</span>
+      <span class="numero">{{ kpi().vencidos }}</span>
       <span class="texto">Vencidos</span>
     </button>
-    <button class="indicador naranjo" [class.alerta]="conteo().sin_movimiento" (click)="vista.set('sin_movimiento')">
+    <button class="indicador naranjo" [class.alerta]="kpi().sin_movimiento" (click)="verVista('sin_movimiento')">
       <mat-icon>hourglass_empty</mat-icon>
-      <span class="numero">{{ conteo().sin_movimiento }}</span>
+      <span class="numero">{{ kpi().sin_movimiento }}</span>
       <span class="texto">Sin movimiento +{{ diasEstancado }} días</span>
     </button>
     <div class="indicador violeta">
@@ -33,13 +33,22 @@
   </div>
 
   <!-- Tablero de seguimiento -->
-  <section class="panel">
+  <section class="panel" #panel>
     <div class="panel-cabecera">
       <h2>Seguimiento de casos</h2>
+      <div class="controles">
+      <label class="selector">
+        <mat-icon>filter_list</mat-icon>
+        <select [value]="estado()" (change)="verEstado($any($event.target).value)" aria-label="Estado">
+          <option value="">Todos los activos</option>
+          @for (o of estados; track o.valor) { <option [value]="o.valor">{{ o.texto }}</option> }
+        </select>
+      </label>
       <label class="buscar">
         <mat-icon>search</mat-icon>
         <input placeholder="Buscar estudiante, inspector o #folio" (input)="texto.set($any($event.target).value)" />
       </label>
+      </div>
     </div>
 
     <div class="chips">
@@ -86,7 +95,7 @@
                   {{ f.caso.fecha_limite ? (f.caso.fecha_limite | date: 'dd-MM-yyyy') : '—' }}
                   <div class="sub" [class.rojo-txt]="f.diasParaVencer !== null && f.diasParaVencer < 0"
                        [class.naranjo-txt]="f.diasParaVencer !== null && f.diasParaVencer >= 0 && f.diasParaVencer <= 3">
-                    {{ textoVence(f.diasParaVencer) }}
+                    {{ textoVence(f) }}
                   </div>
                 </td>
                 <td class="col-avance">
@@ -134,7 +143,7 @@
             <div class="datos-mini">
               <span><mat-icon>calendar_today</mat-icon> {{ f.caso.created_at | date: 'dd-MM' }} · {{ f.diasAbierto }} d</span>
               <span [class.rojo-txt]="f.diasParaVencer !== null && f.diasParaVencer < 0">
-                <mat-icon>event</mat-icon> {{ textoVence(f.diasParaVencer) }}
+                <mat-icon>event</mat-icon> {{ textoVence(f) }}
               </span>
               <span [class.naranjo-txt]="f.diasSinMovimiento >= diasEstancado">
                 <mat-icon>update</mat-icon> {{ textoHace(f.diasSinMovimiento) }}
@@ -153,10 +162,14 @@
       <mat-card-header><mat-card-title>Casos por estado</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (b of porEstado(); track b.etiqueta) {
-          <div class="barra"><span>{{ b.etiqueta }}</span>
+          <button class="barra clicable" [class.elegida]="estado() === b.clave"
+                  (click)="verEstado(b.clave!, panel)" [title]="'Ver casos: ' + b.etiqueta">
+            <span><i class="punto" [class]="'e-' + b.clave"></i>{{ b.etiqueta }}</span>
             <div class="pista"><div class="relleno" [style.width.%]="pct(b.valor, porEstado())"></div></div>
-            <strong>{{ b.valor }}</strong></div>
+            <strong>{{ b.valor }}</strong>
+          </button>
         } @empty { <p>Sin casos.</p> }
+        <p class="nota">Toca un estado para verlo en el tablero.</p>
       </mat-card-content>
     </mat-card>
 

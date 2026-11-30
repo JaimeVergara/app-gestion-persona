@@ -64,6 +64,29 @@ button.indicador:hover { transform: translateY(-2px); }
   h2 { margin: 0; }
 }
 
+.controles { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.selector {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: var(--fondo-app);
+  color: var(--mat-sys-on-surface-variant);
+
+  select {
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface);
+    cursor: pointer;
+  }
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+}
+
 .buscar {
   display: flex;
   align-items: center;
@@ -233,6 +256,27 @@ td.col-avance .barra-avance { display: inline-block; width: 80px; margin-right: 
 .pista { background: rgb(15 23 42 / 0.06); border-radius: 999px; height: 10px; }
 .relleno { background: var(--degradado); height: 100%; border-radius: 999px; }
 .barra strong { text-align: right; }
+
+// Barras del gráfico de estados: clicables.
+.barra.clicable {
+  width: 100%;
+  padding: 4px 6px;
+  margin: 2px -6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: content-box;
+
+  &:hover { background: rgb(15 23 42 / 0.04); }
+  &.elegida { background: var(--mat-sys-primary-container); }
+  span { display: flex; align-items: center; gap: 6px; }
+}
+.punto { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.nota { font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); margin: 8px 0 0; }
 .error { color: #b3261e; }
 
 // ---------- Responsive ----------
@@ -250,7 +294,9 @@ td.col-avance .barra-avance { display: inline-block; width: 80px; margin-right: 
   .indicador { padding: 14px; }
   .indicador .numero { font-size: 1.5rem; }
   .panel { padding: 16px; }
-  .buscar { min-width: 0; width: 100%; }
+  .controles { width: 100%; }
+  .selector, .buscar { min-width: 0; width: 100%; }
+  .selector select { flex: 1; }
   .grilla { grid-template-columns: 1fr; gap: 12px; }
   .barra { grid-template-columns: 110px 1fr 28px; }
 }
