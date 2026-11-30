@@ -1,9 +1,13 @@
 import { Injectable } from '@angular/core';
 import { supabase } from '../../core/supabase';
-import { Caso, ESTADOS_FINALES, EstadoCaso } from '../../models';
+import { Avance, Caso, ESTADOS_FINALES, EstadoCaso } from '../../models';
 
 /** Caso con el nombre del inspector asignado (join). */
 export type CasoConInspector = Caso & { inspector: { nombre: string } | null };
+
+export type CasoConAvances = CasoConInspector & {
+  avances: Pick<Avance, 'fecha' | 'tipo' | 'descripcion' | 'porcentaje'>[];
+};
 
 export type CasoDatos = Pick<
   Caso,
@@ -22,6 +26,20 @@ export class CasosService {
       .order('created_at', { ascending: false });
     if (error) throw error;
     return data as CasoConInspector[];
+  }
+
+  /** Casos con sus avances (más recientes primero), para el tablero del dashboard. */
+  async listarConAvances(): Promise<CasoConAvances[]> {
+    const { data, error } = await supabase
+      .from('casos')
+      .select(
+        '*, inspector:inspectores!casos_inspector_id_fkey(nombre), ' +
+        'avances(fecha, tipo, descripcion, porcentaje)',
+      )
+      .order('created_at', { ascending: false })
+      .order('fecha', { referencedTable: 'avances', ascending: false });
+    if (error) throw error;
+    return data as unknown as CasoConAvances[];
   }
 
   async obtener(id: string): Promise<CasoConInspector | null> {

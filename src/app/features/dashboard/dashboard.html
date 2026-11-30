@@ -1,0 +1,185 @@
+<h1>Dashboard</h1>
+@if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+@if (!cargando() && !error()) {
+  <!-- Indicadores: al hacer clic filtran el tablero -->
+  <div class="indicadores">
+    <button class="indicador azul" (click)="vista.set('activos')">
+      <mat-icon>folder_open</mat-icon>
+      <span class="numero">{{ conteo().activos }}</span>
+      <span class="texto">Casos activos</span>
+    </button>
+    <button class="indicador rojo" [class.alerta]="conteo().vencidos" (click)="vista.set('vencidos')">
+      <mat-icon>event_busy</mat-icon>
+      <span class="numero">{{ conteo().vencidos }}</span>
+      <span class="texto">Vencidos</span>
+    </button>
+    <button class="indicador naranjo" [class.alerta]="conteo().sin_movimiento" (click)="vista.set('sin_movimiento')">
+      <mat-icon>hourglass_empty</mat-icon>
+      <span class="numero">{{ conteo().sin_movimiento }}</span>
+      <span class="texto">Sin movimiento +{{ diasEstancado }} días</span>
+    </button>
+    <div class="indicador violeta">
+      <mat-icon>donut_large</mat-icon>
+      <span class="numero">{{ avancePromedio() }}%</span>
+      <span class="texto">Avance promedio</span>
+    </div>
+    <div class="indicador verde">
+      <mat-icon>task_alt</mat-icon>
+      <span class="numero">{{ cerradosMes() }}</span>
+      <span class="texto">Resueltos este mes</span>
+    </div>
+  </div>
+
+  <!-- Tablero de seguimiento -->
+  <section class="panel">
+    <div class="panel-cabecera">
+      <h2>Seguimiento de casos</h2>
+      <label class="buscar">
+        <mat-icon>search</mat-icon>
+        <input placeholder="Buscar estudiante, inspector o #folio" (input)="texto.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    <div class="chips">
+      @for (v of vistas; track v.id) {
+        <button class="chip" [class.activo]="vista() === v.id" (click)="vista.set(v.id)">
+          {{ v.texto }} <span class="cuenta">{{ conteo()[v.id] }}</span>
+        </button>
+      }
+    </div>
+
+    @if (tablero().length === 0) {
+      <p class="vacio">No hay casos en esta vista. 🎉</p>
+    } @else {
+      <!-- Escritorio: tabla -->
+      <div class="tabla-tablero">
+        <table>
+          <thead>
+            <tr>
+              <th>Caso</th><th>Inspector</th><th>Abierto</th><th>Fecha límite</th>
+              <th>Avance</th><th>Último movimiento</th><th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of tablero(); track f.caso.id) {
+              <tr [routerLink]="['/casos', f.caso.id]">
+                <td class="col-caso">
+                  <div class="titulo">
+                    <span class="folio">#{{ f.caso.folio }}</span> {{ f.caso.titulo }}
+                    <span class="pill" [class]="'p-' + f.caso.prioridad">{{ textoPrioridad[f.caso.prioridad] }}</span>
+                  </div>
+                  <div class="sub">{{ f.caso.estudiante_nombre }} · {{ f.caso.curso }}</div>
+                </td>
+                <td>
+                  <div class="persona">
+                    <span class="avatar" [class.vacio]="!f.caso.inspector">{{ iniciales(f.caso.inspector?.nombre) }}</span>
+                    {{ f.caso.inspector?.nombre ?? 'Sin asignar' }}
+                  </div>
+                </td>
+                <td>
+                  {{ f.caso.created_at | date: 'dd-MM-yyyy' }}
+                  <div class="sub">{{ f.diasAbierto }} días</div>
+                </td>
+                <td>
+                  {{ f.caso.fecha_limite ? (f.caso.fecha_limite | date: 'dd-MM-yyyy') : '—' }}
+                  <div class="sub" [class.rojo-txt]="f.diasParaVencer !== null && f.diasParaVencer < 0"
+                       [class.naranjo-txt]="f.diasParaVencer !== null && f.diasParaVencer >= 0 && f.diasParaVencer <= 3">
+                    {{ textoVence(f.diasParaVencer) }}
+                  </div>
+                </td>
+                <td class="col-avance">
+                  <div class="barra-avance"><div [style.width.%]="f.porcentaje"></div></div>
+                  <span>{{ f.porcentaje }}%</span>
+                </td>
+                <td class="col-ultimo">
+                  @if (f.ultimo; as u) {
+                    <div class="ultimo-texto" [title]="u.descripcion">{{ u.descripcion }}</div>
+                    <div class="sub" [class.naranjo-txt]="f.diasSinMovimiento >= diasEstancado">
+                      {{ textoHace(f.diasSinMovimiento) }}
+                    </div>
+                  } @else {
+                    <div class="sub" [class.naranjo-txt]="f.diasSinMovimiento >= diasEstancado">
+                      Sin avances · {{ textoHace(f.diasSinMovimiento) }}
+                    </div>
+                  }
+                </td>
+                <td><span class="pill" [class]="'e-' + f.caso.estado">{{ textoEstado[f.caso.estado] }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Celular: tarjetas -->
+      <div class="tarjetas-tablero">
+        @for (f of tablero(); track f.caso.id) {
+          <a class="tarjeta" [routerLink]="['/casos', f.caso.id]">
+            <div class="fila-sup">
+              <span class="folio">#{{ f.caso.folio }}</span>
+              <span class="pill" [class]="'e-' + f.caso.estado">{{ textoEstado[f.caso.estado] }}</span>
+              <span class="pill" [class]="'p-' + f.caso.prioridad">{{ textoPrioridad[f.caso.prioridad] }}</span>
+            </div>
+            <div class="titulo">{{ f.caso.titulo }}</div>
+            <div class="sub">{{ f.caso.estudiante_nombre }} · {{ f.caso.curso }}</div>
+            <div class="persona">
+              <span class="avatar" [class.vacio]="!f.caso.inspector">{{ iniciales(f.caso.inspector?.nombre) }}</span>
+              {{ f.caso.inspector?.nombre ?? 'Sin asignar' }}
+            </div>
+            <div class="col-avance">
+              <div class="barra-avance"><div [style.width.%]="f.porcentaje"></div></div>
+              <span>{{ f.porcentaje }}%</span>
+            </div>
+            <div class="datos-mini">
+              <span><mat-icon>calendar_today</mat-icon> {{ f.caso.created_at | date: 'dd-MM' }} · {{ f.diasAbierto }} d</span>
+              <span [class.rojo-txt]="f.diasParaVencer !== null && f.diasParaVencer < 0">
+                <mat-icon>event</mat-icon> {{ textoVence(f.diasParaVencer) }}
+              </span>
+              <span [class.naranjo-txt]="f.diasSinMovimiento >= diasEstancado">
+                <mat-icon>update</mat-icon> {{ textoHace(f.diasSinMovimiento) }}
+              </span>
+            </div>
+            @if (f.ultimo; as u) { <div class="ultimo-texto">{{ u.descripcion }}</div> }
+          </a>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Resumen gráfico -->
+  <div class="grilla">
+    <mat-card>
+      <mat-card-header><mat-card-title>Casos por estado</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (b of porEstado(); track b.etiqueta) {
+          <div class="barra"><span>{{ b.etiqueta }}</span>
+            <div class="pista"><div class="relleno" [style.width.%]="pct(b.valor, porEstado())"></div></div>
+            <strong>{{ b.valor }}</strong></div>
+        } @empty { <p>Sin casos.</p> }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header><mat-card-title>Activos por tipo</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (b of porTipo(); track b.etiqueta) {
+          <div class="barra"><span>{{ b.etiqueta }}</span>
+            <div class="pista"><div class="relleno" [style.width.%]="pct(b.valor, porTipo())"></div></div>
+            <strong>{{ b.valor }}</strong></div>
+        } @empty { <p>Sin casos activos.</p> }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header><mat-card-title>Carga por inspector</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (b of porInspector(); track b.etiqueta) {
+          <div class="barra"><span>{{ b.etiqueta }}</span>
+            <div class="pista"><div class="relleno" [style.width.%]="pct(b.valor, porInspector())"></div></div>
+            <strong>{{ b.valor }}</strong></div>
+        } @empty { <p>Sin casos activos.</p> }
+      </mat-card-content>
+    </mat-card>
+  </div>
+}
