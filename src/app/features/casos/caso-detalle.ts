@@ -99,7 +99,10 @@ const ahoraLocal = () => {
             </mat-form-field>
             <mat-form-field>
               <mat-label>% de avance</mat-label>
-              <input matInput type="number" min="0" max="100" formControlName="porcentaje" />
+              <mat-select formControlName="porcentaje">
+                <mat-option [value]="null">Sin indicar</mat-option>
+                @for (p of porcentajes; track p) { <mat-option [value]="p">{{ p }}%</mat-option> }
+              </mat-select>
             </mat-form-field>
             <mat-form-field class="completo">
               <mat-label>¿Qué se hizo?</mat-label>
@@ -170,6 +173,8 @@ export class CasoDetalle {
   protected readonly error = signal<string | null>(null);
 
   protected readonly estados = opciones(ESTADOS_CASO);
+  /** 10, 20, ..., 100 */
+  protected readonly porcentajes = Array.from({ length: 10 }, (_, i) => (i + 1) * 10);
   protected readonly tiposAvance = (Object.keys(TIPOS_AVANCE) as TipoAvance[])
     .filter(t => t !== 'cambio_estado')
     .map(valor => ({ valor, texto: TIPOS_AVANCE[valor].texto }));
@@ -186,7 +191,7 @@ export class CasoDetalle {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     tipo: ['nota' as TipoAvance, Validators.required],
     fecha: [ahoraLocal(), Validators.required],
-    porcentaje: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    porcentaje: [null as number | null],
     descripcion: ['', Validators.required],
   });
 
