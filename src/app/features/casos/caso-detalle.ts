@@ -13,7 +13,7 @@ import { MatDialog } from '@angular/material/dialog';
 import {
   ESTADOS_CASO, ESTADOS_FINALES, EstadoCaso, Inspector, PRIORIDADES, TIPOS_CASO, TipoAvance, opciones,
 } from '../../models';
-import { InspectoresService, esAdminEn } from '../inspectores/inspectores.service';
+import { InspectoresService } from '../inspectores/inspectores.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CasoConInspector, CasosService } from './casos.service';
 import { AvanceConAutor, AvancesService } from './avances.service';
@@ -57,8 +57,20 @@ const ahoraLocal = () => {
             <span class="pill" [class]="'p-' + c.prioridad">{{ textoPrioridad[c.prioridad] }}</span>
           </div>
         </div>
-        <button mat-stroked-button (click)="editar(c)"><mat-icon>edit</mat-icon> Editar</button>
+        @if (esAdmin() && c.estado !== 'cerrado') {
+          <button mat-stroked-button (click)="editar(c)"><mat-icon>edit</mat-icon> Editar</button>
+        }
       </div>
+
+      @if (c.estado === 'cerrado') {
+        <div class="aviso-cerrado">
+          <mat-icon>lock</mat-icon>
+          <span>
+            Este caso está <strong>cerrado</strong> y no se puede modificar.
+            @if (esAdmin()) { Como administrador, puedes reabrirlo cambiando el estado. }
+          </span>
+        </div>
+      }
 
       <mat-card class="bloque">
         <mat-card-content>
@@ -77,7 +89,8 @@ const ahoraLocal = () => {
           <div class="estado">
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>Estado</mat-label>
-              <mat-select [value]="c.estado" (selectionChange)="cambiarEstado(c, $event.value)" [disabled]="guardando()">
+              <mat-select [value]="c.estado" (selectionChange)="cambiarEstado(c, $event.value)"
+                          [disabled]="guardando() || (c.estado === 'cerrado' && !esAdmin())">
                 @for (o of estados; track o.valor) { <mat-option [value]="o.valor">{{ o.texto }}</mat-option> }
               </mat-select>
             </mat-form-field>
@@ -89,6 +102,7 @@ const ahoraLocal = () => {
         </mat-card-content>
       </mat-card>
 
+      @if (c.estado !== 'cerrado') {
       <mat-card class="bloque">
         <mat-card-header><mat-card-title>Registrar avance</mat-card-title></mat-card-header>
         <mat-card-content>
@@ -120,6 +134,7 @@ const ahoraLocal = () => {
           </form>
         </mat-card-content>
       </mat-card>
+      }
 
       <h2>Bitácora</h2>
       @if (avances().length === 0) { <p>Aún no hay avances registrados.</p> }
@@ -143,6 +158,10 @@ const ahoraLocal = () => {
   `,
   styles: `
     .volver { margin: 0 0 12px -12px; }
+    .aviso-cerrado {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 12px 16px;
+      border-radius: 14px; background: #eef0f3; color: #475569; font-size: 0.9rem;
+    }
     .pills { display: flex; gap: 6px; margin-top: 8px; }
     .bloque { margin-bottom: 20px; }
     .bloque mat-card-content { padding: 20px; }
@@ -207,6 +226,8 @@ export class CasoDetalle {
   protected readonly textoPrioridad: Record<string, string> = PRIORIDADES;
   protected readonly textoEstado: Record<string, string> = ESTADOS_CASO;
 
+  protected readonly esAdmin = this.auth.esAdmin;
+
   /** % del avance más reciente que lo indique; 100 si el caso está finalizado. */
   protected readonly porcentaje = computed(() => {
     const c = this.caso();
@@ -261,7 +282,7 @@ export class CasoDetalle {
     const data: CasoFormData = {
       caso: c,
       inspectores: this.inspectores(),
-      esAdmin: esAdminEn(this.inspectores(), this.auth.usuario()?.email),
+      esAdmin: this.auth.esAdmin(),
     };
     this.dialog
       .open(CasoForm, { data, width: '720px', maxWidth: '95vw' })

@@ -12,7 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import {
   ESTADOS_CASO, ESTADOS_FINALES, Inspector, PRIORIDADES, TIPOS_CASO, opciones,
 } from '../../models';
-import { InspectoresService, esAdminEn } from '../inspectores/inspectores.service';
+import { InspectoresService } from '../inspectores/inspectores.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CasoConInspector, CasosService } from './casos.service';
 import { CasoForm, CasoFormData } from './caso-form';
@@ -26,7 +26,9 @@ import { CasoForm, CasoFormData } from './caso-form';
   template: `
     <div class="encabezado-pagina">
       <h1>Casos</h1>
-      <button mat-flat-button (click)="abrir()"><mat-icon>add</mat-icon> Nuevo caso</button>
+      @if (esAdmin()) {
+        <button mat-flat-button (click)="abrir()"><mat-icon>add</mat-icon> Nuevo caso</button>
+      }
     </div>
 
     <div class="filtros compacto">
@@ -110,12 +112,12 @@ import { CasoForm, CasoFormData } from './caso-form';
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let c">
               <button mat-icon-button (click)="abrir(c); $event.stopPropagation()" aria-label="Editar">
-                <mat-icon>edit</mat-icon>
+                <mat-icon>{{ c.estado === 'cerrado' ? 'visibility' : 'edit' }}</mat-icon>
               </button>
             </td>
           </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columnas"></tr>
-          <tr mat-row *matRowDef="let fila; columns: columnas" class="fila" [routerLink]="['/casos', fila.id]"></tr>
+          <tr mat-header-row *matHeaderRowDef="columnas()"></tr>
+          <tr mat-row *matRowDef="let fila; columns: columnas()" class="fila" [routerLink]="['/casos', fila.id]"></tr>
         </table>
       </div>
 
@@ -127,8 +129,10 @@ import { CasoForm, CasoFormData } from './caso-form';
               <span class="folio">#{{ c.folio }}</span>
               <span class="pill" [class]="'e-' + c.estado">{{ textoEstado[c.estado] }}</span>
               <span class="pill" [class]="'p-' + c.prioridad">{{ textoPrioridad[c.prioridad] }}</span>
-              <button mat-icon-button class="editar" (click)="abrir(c); $event.preventDefault(); $event.stopPropagation()"
-                      aria-label="Editar"><mat-icon>edit</mat-icon></button>
+              @if (esAdmin()) {
+                <button mat-icon-button class="editar" (click)="abrir(c); $event.preventDefault(); $event.stopPropagation()"
+                        aria-label="Editar"><mat-icon>{{ c.estado === 'cerrado' ? 'visibility' : 'edit' }}</mat-icon></button>
+              }
             </div>
             <div class="titulo">{{ c.titulo }}</div>
             <div class="detalle">{{ c.estudiante_nombre }} · {{ c.curso }} · {{ textoTipo[c.tipo] }}</div>
@@ -204,9 +208,12 @@ export class CasosLista {
   protected readonly textoTipo: Record<string, string> = TIPOS_CASO;
   protected readonly textoPrioridad: Record<string, string> = PRIORIDADES;
   protected readonly textoEstado: Record<string, string> = ESTADOS_CASO;
-  protected readonly columnas = [
-    'folio', 'estudiante', 'titulo', 'tipo', 'prioridad', 'estado', 'inspector', 'fecha_limite', 'acciones',
-  ];
+  /** Solo el admin crea y edita casos desde la lista; el inspector trabaja dentro de cada caso. */
+  protected readonly esAdmin = this.auth.esAdmin;
+  protected readonly columnas = computed(() => {
+    const base = ['folio', 'estudiante', 'titulo', 'tipo', 'prioridad', 'estado', 'inspector', 'fecha_limite'];
+    return this.esAdmin() ? [...base, 'acciones'] : base;
+  });
 
   protected readonly filtrados = computed(() => {
     const t = this.texto().trim().toLowerCase();
@@ -234,7 +241,7 @@ export class CasosLista {
     const data: CasoFormData = {
       caso: caso ?? null,
       inspectores: this.inspectores(),
-      esAdmin: esAdminEn(this.inspectores(), this.auth.usuario()?.email),
+      esAdmin: this.auth.esAdmin(),
     };
     this.dialog
       .open(CasoForm, { data, width: '720px', maxWidth: '95vw' })

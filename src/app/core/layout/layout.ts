@@ -37,9 +37,13 @@ export class Layout {
     { initialValue: false },
   );
 
-  protected readonly menu = [
+  private readonly todoMenu = [
     { ruta: '/dashboard', icono: 'dashboard', texto: 'Dashboard' },
     { ruta: '/casos', icono: 'folder_open', texto: 'Casos' },
-    { ruta: '/inspectores', icono: 'badge', texto: 'Inspectores' },
+    { ruta: '/inspectores', icono: 'badge', texto: 'Inspectores', soloAdmin: true },
   ];
+
+  /** Los inspectores solo ven Dashboard y Casos; el admin ve todo. */
+  protected readonly menu = computed(() =>
+    this.todoMenu.filter(item => !item.soloAdmin || this.auth.esAdmin()));
 }

@@ -89,7 +89,12 @@ export interface CasoFormData {
             <input matInput type="date" formControlName="fecha_limite" />
           </mat-form-field>
 
-          @if (caso) {
+          @if (cerrado) {
+            <p class="aviso completo">
+              🔒 Este caso está cerrado y no se puede modificar.
+              @if (esAdmin) { Como administrador, puedes reabrirlo cambiando el estado. }
+            </p>
+          } @else if (caso) {
             <mat-form-field class="completo">
               <mat-label>Observaciones</mat-label>
               <textarea matInput formControlName="observacion" rows="3"
@@ -103,8 +108,12 @@ export interface CasoFormData {
         @if (error()) { <p class="error">{{ error() }}</p> }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>Cancelar</button>
-        <button mat-flat-button type="submit" [disabled]="form.invalid || guardando() || sinCambios()">Guardar</button>
+        <button mat-button type="button" mat-dialog-close>{{ cerrado && !esAdmin ? 'Cerrar' : 'Cancelar' }}</button>
+        @if (!cerrado || esAdmin) {
+          <button mat-flat-button type="submit" [disabled]="form.invalid || guardando() || sinCambios()">
+            {{ cerrado ? 'Reabrir caso' : 'Guardar' }}
+          </button>
+        }
       </mat-dialog-actions>
     </form>
   `,
@@ -113,6 +122,7 @@ export interface CasoFormData {
     .completo { grid-column: 1 / -1; }
     @media (max-width: 600px) { .grilla { grid-template-columns: 1fr; } }
     .error { color: #b3261e; }
+    .aviso { margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; background: #eef0f3; color: #475569; font-size: 0.85rem; }
   `,
 })
 export class CasoForm {
@@ -123,8 +133,11 @@ export class CasoForm {
   private readonly avancesService = inject(AvancesService);
 
   protected readonly caso = this.data.caso;
+  /** Un caso cerrado no se modifica (el admin solo puede reabrirlo cambiando el estado). */
+  protected readonly cerrado = this.caso?.estado === 'cerrado';
+  protected readonly esAdmin = this.data.esAdmin;
   /** Un inspector que edita un caso existente no puede cambiar sus datos. */
-  protected readonly soloLectura = !!this.caso && !this.data.esAdmin;
+  protected readonly soloLectura = !!this.caso && (!this.data.esAdmin || this.cerrado);
   // Activos, más el asignado actual aunque esté inactivo (para no perderlo al editar).
   protected readonly inspectoresActivos = this.data.inspectores.filter(
     i => i.activo || i.id === this.caso?.inspector_id,
@@ -151,7 +164,11 @@ export class CasoForm {
   });
 
   constructor() {
-    if (this.soloLectura) {
+    if (this.cerrado) {
+      for (const [nombre, control] of Object.entries(this.form.controls)) {
+        if (!(this.esAdmin && nombre === 'estado')) control.disable();
+      }
+    } else if (this.soloLectura) {
       for (const [nombre, control] of Object.entries(this.form.controls)) {
         if (nombre !== 'estado' && nombre !== 'observacion') control.disable();
       }
@@ -189,21 +206,22 @@ export class CasoForm {
         }
         // Todo cambio de estado y observación queda en la bitácora.
         const ahora = new Date().toISOString();
+        if (observacion.trim()) {
+          // Va antes del cambio de estado: un caso ya cerrado no acepta avances nuevos.
+          await this.avancesService.crear({
+            caso_id: c.id,
+            tipo: 'nota',
+            descripcion: observacion.trim(),
+            porcentaje: null,
+            fecha: ahora,
+          });
+        }
         if (v.estado !== c.estado) {
           await this.avancesService.crear({
             caso_id: c.id,
             tipo: 'cambio_estado',
             descripcion: `${ESTADOS_CASO[c.estado]} → ${ESTADOS_CASO[v.estado]}`,
             porcentaje: finalizado ? 100 : null,
-            fecha: ahora,
-          });
-        }
-        if (observacion.trim()) {
-          await this.avancesService.crear({
-            caso_id: c.id,
-            tipo: 'nota',
-            descripcion: observacion.trim(),
-            porcentaje: null,
             fecha: ahora,
           });
         }

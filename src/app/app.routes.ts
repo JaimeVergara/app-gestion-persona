@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { Layout } from './core/layout/layout';
-import { authGuard } from './core/auth/auth.guard';
+import { adminGuard, authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -31,6 +31,7 @@ export const routes: Routes = [
       },
       {
         path: 'inspectores',
+        canActivate: [adminGuard],
         title: 'Inspectores',
         loadComponent: () =>
           import('./features/inspectores/inspectores-lista').then(m => m.InspectoresLista),
