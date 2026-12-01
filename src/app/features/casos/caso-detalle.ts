@@ -98,11 +98,11 @@ const ahoraLocal = () => {
       <mat-card class="bloque">
         <mat-card-content>
           <div class="datos">
-            <div><span>Estudiante</span>{{ c.estudiante_nombre }} ({{ c.curso }})</div>
+            <div class="ancho"><span>Estudiante</span>{{ c.estudiante_nombre }} ({{ c.curso }})</div>
             <div><span>Tipo</span>{{ textoTipo[c.tipo] }}</div>
             <div><span>Prioridad</span>{{ textoPrioridad[c.prioridad] }}</div>
             <div><span>Inspector</span>{{ c.inspector?.nombre ?? 'Sin asignar' }}</div>
-            <div><span>Apoderado</span>{{ c.apoderado_nombre || '—' }} {{ c.apoderado_telefono ? '· ' + c.apoderado_telefono : '' }}</div>
+            <div class="ancho"><span>Apoderado</span>{{ c.apoderado_nombre || '—' }} {{ c.apoderado_telefono ? '· ' + c.apoderado_telefono : '' }}</div>
             <div><span>Fecha límite</span>{{ c.fecha_limite ? (c.fecha_limite | date: 'dd-MM-yyyy') : '—' }}</div>
             <div><span>Abierto</span>{{ c.created_at | date: 'dd-MM-yyyy' }}</div>
             @if (c.fecha_cierre) { <div><span>Cerrado</span>{{ c.fecha_cierre | date: 'dd-MM-yyyy' }}</div> }
@@ -165,9 +165,10 @@ const ahoraLocal = () => {
   styles: `
     .volver { margin: 0 0 12px -12px; }
     .aviso-cerrado {
-      display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 12px 16px;
+      display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; padding: 12px 16px;
       border-radius: 14px; background: #eef0f3; color: #475569; font-size: 0.9rem;
     }
+    .aviso-cerrado mat-icon { flex-shrink: 0; }
     .pills { display: flex; gap: 6px; margin-top: 8px; }
     .bloque { margin-bottom: 20px; }
     .bloque mat-card-content { padding: 20px; }
@@ -205,6 +206,9 @@ const ahoraLocal = () => {
       .encabezado-pagina > button { width: 100%; }
       .bloque mat-card-content { padding: 16px; }
       .estado mat-form-field { width: 100%; }
+      .datos { grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+      .datos .ancho { grid-column: 1 / -1; }
+      .datos > div { overflow-wrap: anywhere; }
       .form-avance { grid-template-columns: 1fr; }
       .acciones button { width: 100%; }
       .entrada { padding: 10px 12px; }
