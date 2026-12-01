@@ -72,6 +72,29 @@ const ahoraLocal = () => {
         </div>
       }
 
+      <div class="columnas">
+        <section class="col-bitacora">
+      <h2>Bitácora</h2>
+      @if (avances().length === 0) { <p>Aún no hay avances registrados.</p> }
+      <ul class="linea-tiempo">
+        @for (a of avances(); track a.id) {
+          <li>
+            <mat-icon class="icono">{{ iconoAvance(a.tipo) }}</mat-icon>
+            <div class="entrada">
+              <div class="meta">
+                <strong>{{ textoAvance(a.tipo) }}</strong>
+                · {{ a.fecha | date: 'dd-MM-yyyy HH:mm' }}
+                · {{ a.autor?.nombre ?? '—' }}
+                @if (a.porcentaje !== null) { · {{ a.porcentaje }}% }
+              </div>
+              <p>{{ a.descripcion }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+        </section>
+
+        <section class="col-principal">
       <mat-card class="bloque">
         <mat-card-content>
           <div class="datos">
@@ -135,25 +158,8 @@ const ahoraLocal = () => {
         </mat-card-content>
       </mat-card>
       }
-
-      <h2>Bitácora</h2>
-      @if (avances().length === 0) { <p>Aún no hay avances registrados.</p> }
-      <ul class="linea-tiempo">
-        @for (a of avances(); track a.id) {
-          <li>
-            <mat-icon class="icono">{{ iconoAvance(a.tipo) }}</mat-icon>
-            <div class="entrada">
-              <div class="meta">
-                <strong>{{ textoAvance(a.tipo) }}</strong>
-                · {{ a.fecha | date: 'dd-MM-yyyy HH:mm' }}
-                · {{ a.autor?.nombre ?? '—' }}
-                @if (a.porcentaje !== null) { · {{ a.porcentaje }}% }
-              </div>
-              <p>{{ a.descripcion }}</p>
-            </div>
-          </li>
-        }
-      </ul>
+        </section>
+      </div>
     }
   `,
   styles: `
@@ -175,7 +181,14 @@ const ahoraLocal = () => {
     .form-avance { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; }
     .completo { grid-column: 1 / -1; }
     .acciones { display: flex; justify-content: flex-end; margin-top: 4px; }
-    h2 { margin: 28px 0 16px; }
+    h2 { margin: 0 0 16px; }
+    .columnas { display: grid; grid-template-columns: minmax(300px, 2fr) 3fr; gap: 24px; align-items: start; }
+    .col-bitacora { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 4px; }
+    .col-principal { min-width: 0; }
+    @media (max-width: 1000px) {
+      .columnas { grid-template-columns: 1fr; }
+      .col-bitacora { order: 2; position: static; max-height: none; overflow: visible; }
+    }
     .linea-tiempo { list-style: none; padding: 0; margin: 0 0 0 18px; border-left: 2px solid rgb(15 23 42 / 0.1); }
     .linea-tiempo li { display: flex; gap: 12px; padding-bottom: 16px; margin-left: -19px; }
     .icono {
