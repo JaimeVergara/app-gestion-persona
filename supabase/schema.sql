@@ -45,6 +45,7 @@ create table public.casos (
                       check (estado in ('nuevo', 'en_proceso', 'en_seguimiento', 'resuelto', 'cerrado')),
   estudiante_nombre   text not null,
   curso               text not null,
+  profesor_jefe       text,
   apoderado_nombre    text,
   apoderado_telefono  text,
   inspector_id        uuid references public.inspectores (id),

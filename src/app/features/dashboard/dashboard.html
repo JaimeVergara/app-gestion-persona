@@ -44,6 +44,14 @@
           @for (o of estados; track o.valor) { <option [value]="o.valor">{{ o.texto }}</option> }
         </select>
       </label>
+      <label class="selector">
+        <mat-icon>person</mat-icon>
+        <select [value]="inspector()" (change)="inspector.set($any($event.target).value)" aria-label="Inspector">
+          <option value="">Todos los inspectores</option>
+          @for (i of listaInspectores(); track i.id) { <option [value]="i.id">{{ i.nombre }}</option> }
+          <option value="ninguno">Sin asignar</option>
+        </select>
+      </label>
       <label class="buscar">
         <mat-icon>search</mat-icon>
         <input placeholder="Buscar estudiante, inspector o #folio" (input)="texto.set($any($event.target).value)" />

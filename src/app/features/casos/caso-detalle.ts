@@ -99,6 +99,7 @@ const ahoraLocal = () => {
         <mat-card-content>
           <div class="datos">
             <div class="ancho"><span>Estudiante</span>{{ c.estudiante_nombre }} ({{ c.curso }})</div>
+            <div><span>Profesor jefe</span>{{ c.profesor_jefe || '—' }}</div>
             <div><span>Tipo</span>{{ textoTipo[c.tipo] }}</div>
             <div><span>Prioridad</span>{{ textoPrioridad[c.prioridad] }}</div>
             <div><span>Inspector</span>{{ c.inspector?.nombre ?? 'Sin asignar' }}</div>

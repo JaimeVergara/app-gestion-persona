@@ -1,16 +1,30 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatRadioModule } from '@angular/material/radio';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   Caso, ESTADOS_CASO, ESTADOS_FINALES, EstadoCaso, Inspector, PRIORIDADES, PrioridadCaso,
   TIPOS_CASO, TipoCaso, opciones,
 } from '../../models';
 import { CasosService } from './casos.service';
 import { AvancesService } from './avances.service';
+
+const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+/** Lee un curso guardado como "7°B Básica" para rellenar el formulario. */
+function leerCurso(curso: string | undefined) {
+  const m = /^(\d+)\s*°?\s*([A-Za-z])\s*(Básica|Media)?/i.exec(curso ?? '');
+  return {
+    nivel: (m?.[3] && /media/i.test(m[3]) ? 'Media' : 'Básica') as 'Básica' | 'Media',
+    grado: m ? Number(m[1]) : (null as number | null),
+    letra: m ? m[2].toUpperCase() : '',
+  };
+}
 
 export interface CasoFormData {
   caso: Caso | null;
@@ -24,7 +38,7 @@ export interface CasoFormData {
   selector: 'app-caso-form',
   imports: [
     ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatButtonModule,
+    MatSelectModule, MatButtonModule, MatRadioModule,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -46,9 +60,27 @@ export interface CasoFormData {
             <mat-label>Estudiante</mat-label>
             <input matInput formControlName="estudiante_nombre" />
           </mat-form-field>
-          <mat-form-field>
-            <mat-label>Curso</mat-label>
-            <input matInput formControlName="curso" placeholder="Ej: 7°B" />
+          <div class="curso">
+            <mat-radio-group formControlName="nivel" aria-label="Nivel" class="nivel">
+              <mat-radio-button value="Básica">Básica</mat-radio-button>
+              <mat-radio-button value="Media">Media</mat-radio-button>
+            </mat-radio-group>
+            <mat-form-field>
+              <mat-label>Grado</mat-label>
+              <mat-select formControlName="grado">
+                @for (g of grados(); track g) { <mat-option [value]="g">{{ g }}°</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Letra</mat-label>
+              <mat-select formControlName="letra">
+                @for (l of letras; track l) { <mat-option [value]="l">{{ l }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <mat-form-field class="completo">
+            <mat-label>Profesor jefe</mat-label>
+            <input matInput formControlName="profesor_jefe" />
           </mat-form-field>
           <mat-form-field>
             <mat-label>Apoderado</mat-label>
@@ -120,6 +152,8 @@ export interface CasoFormData {
   styles: `
     .grilla { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
     .completo { grid-column: 1 / -1; }
+    .curso { display: grid; grid-template-columns: auto 1fr 1fr; column-gap: 12px; align-items: start; }
+    .nivel { display: flex; flex-direction: column; margin-top: -4px; }
     @media (max-width: 600px) { .grilla { grid-template-columns: 1fr; } }
     .error { color: #b3261e; }
     .aviso { margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; background: #eef0f3; color: #475569; font-size: 0.85rem; }
@@ -133,6 +167,7 @@ export class CasoForm {
   private readonly avancesService = inject(AvancesService);
 
   protected readonly caso = this.data.caso;
+  private readonly cursoInicial = leerCurso(this.caso?.curso);
   /** Un caso cerrado no se modifica (el admin solo puede reabrirlo cambiando el estado). */
   protected readonly cerrado = this.caso?.estado === 'cerrado';
   protected readonly esAdmin = this.data.esAdmin;
@@ -148,11 +183,16 @@ export class CasoForm {
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  protected readonly letras = LETRAS;
+
   protected readonly form = inject(FormBuilder).nonNullable.group({
     titulo: [this.caso?.titulo ?? '', Validators.required],
     descripcion: [this.caso?.descripcion ?? ''],
     estudiante_nombre: [this.caso?.estudiante_nombre ?? '', Validators.required],
-    curso: [this.caso?.curso ?? '', Validators.required],
+    nivel: [this.cursoInicial.nivel, Validators.required],
+    grado: [this.cursoInicial.grado, Validators.required],
+    letra: [this.cursoInicial.letra, Validators.required],
+    profesor_jefe: [this.caso?.profesor_jefe ?? ''],
     apoderado_nombre: [this.caso?.apoderado_nombre ?? ''],
     apoderado_telefono: [this.caso?.apoderado_telefono ?? ''],
     tipo: [this.caso?.tipo ?? ('conducta' as TipoCaso), Validators.required],
@@ -163,7 +203,16 @@ export class CasoForm {
     observacion: [''],
   });
 
+  private readonly nivel = toSignal(this.form.controls.nivel.valueChanges, { initialValue: this.form.controls.nivel.value });
+  /** Básica: 1° a 8°; Media: 1° a 4°. */
+  protected readonly grados = computed(() => this.nivel() === 'Media' ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6, 7, 8]);
+
   constructor() {
+    // Si se cambia a Media y el grado queda fuera de rango, se limpia.
+    this.form.controls.nivel.valueChanges.subscribe(n => {
+      const g = this.form.controls.grado.value;
+      if (n === 'Media' && g !== null && g > 4) this.form.controls.grado.setValue(null);
+    });
     if (this.cerrado) {
       for (const [nombre, control] of Object.entries(this.form.controls)) {
         if (!(this.esAdmin && nombre === 'estado')) control.disable();
@@ -184,10 +233,12 @@ export class CasoForm {
   protected async guardar(): Promise<void> {
     this.guardando.set(true);
     this.error.set(null);
-    const { observacion, ...v } = this.form.getRawValue();
+    const { observacion, nivel, grado, letra, ...v } = this.form.getRawValue();
     const finalizado = ESTADOS_FINALES.includes(v.estado);
     const datos = {
       ...v,
+      curso: `${grado}°${letra} ${nivel}`,
+      profesor_jefe: v.profesor_jefe.trim() || null,
       apoderado_nombre: v.apoderado_nombre || null,
       apoderado_telefono: v.apoderado_telefono || null,
       fecha_limite: v.fecha_limite || null,

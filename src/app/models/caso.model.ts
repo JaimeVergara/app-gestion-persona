@@ -24,6 +24,7 @@ export interface Caso {
   estado: EstadoCaso;
   estudiante_nombre: string;
   curso: string;
+  profesor_jefe?: string | null;
   apoderado_nombre?: string | null;
   apoderado_telefono?: string | null;
   inspector_id: string | null; // inspector asignado

@@ -12,7 +12,7 @@ export type CasoConAvances = CasoConInspector & {
 export type CasoDatos = Pick<
   Caso,
   | 'titulo' | 'descripcion' | 'tipo' | 'prioridad' | 'estado'
-  | 'estudiante_nombre' | 'curso' | 'apoderado_nombre' | 'apoderado_telefono'
+  | 'estudiante_nombre' | 'curso' | 'profesor_jefe' | 'apoderado_nombre' | 'apoderado_telefono'
   | 'inspector_id' | 'fecha_limite' | 'fecha_cierre'
 >;
 

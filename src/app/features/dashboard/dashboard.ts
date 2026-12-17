@@ -77,6 +77,10 @@ export class Dashboard {
   /** '' = todos los activos; o un estado específico (incluye resuelto/cerrado). */
   protected readonly estado = signal<EstadoCaso | ''>('');
   protected readonly estados = opciones(ESTADOS_CASO);
+  /** '' = todos los inspectores; 'ninguno' = sin asignar; o el id de un inspector. */
+  protected readonly inspector = signal('');
+  protected readonly listaInspectores = computed(() =>
+    [...this.inspectores()].sort((a, b) => a.nombre.localeCompare(b.nombre)));
 
   protected readonly textoEstado: Record<string, string> = ESTADOS_CASO;
   protected readonly textoPrioridad: Record<string, string> = PRIORIDADES;
@@ -113,7 +117,10 @@ export class Dashboard {
   /** Base del tablero según el selector de estado. */
   private readonly base = computed(() => {
     const e = this.estado();
-    return e ? this.todas().filter(x => x.caso.estado === e) : this.filas();
+    const i = this.inspector();
+    const filas = e ? this.todas().filter(x => x.caso.estado === e) : this.filas();
+    if (!i) return filas;
+    return filas.filter(x => i === 'ninguno' ? !x.caso.inspector_id : x.caso.inspector_id === i);
   });
 
   private contarVistas(f: FilaTablero[]): Record<Vista, number> {
