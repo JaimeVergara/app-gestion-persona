@@ -54,7 +54,7 @@ import { InspectoresService } from './inspectores.service';
   `,
   styles: `
     .campos { display: flex; flex-direction: column; min-width: min(400px, 80vw); }
-    .error { color: #b3261e; }
+    .error { color: light-dark(#b3261e, #fca5a5); }
   `,
 })
 export class InspectorForm {

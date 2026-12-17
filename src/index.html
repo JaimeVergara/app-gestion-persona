@@ -16,6 +16,13 @@
       href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined"
       rel="stylesheet"
     />
+    <script>
+      try {
+        var t = localStorage.getItem('tema');
+        if (t === 'oscuro' || (!t && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('oscuro');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <app-root></app-root>

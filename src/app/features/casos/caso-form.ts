@@ -155,8 +155,8 @@ export interface CasoFormData {
     .curso { display: grid; grid-template-columns: auto 1fr 1fr; column-gap: 12px; align-items: start; }
     .nivel { display: flex; flex-direction: column; margin-top: -4px; }
     @media (max-width: 600px) { .grilla { grid-template-columns: 1fr; } }
-    .error { color: #b3261e; }
-    .aviso { margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; background: #eef0f3; color: #475569; font-size: 0.85rem; }
+    .error { color: light-dark(#b3261e, #fca5a5); }
+    .aviso { margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; background: light-dark(#eef0f3, rgb(148 163 184 / 0.18)); color: light-dark(#475569, #cbd5e1); font-size: 0.85rem; }
   `,
 })
 export class CasoForm {

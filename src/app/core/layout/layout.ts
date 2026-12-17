@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { TemaService } from '../tema/tema.service';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { map } from 'rxjs';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -20,6 +21,7 @@ import { MatButtonModule } from '@angular/material/button';
 export class Layout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly tema = inject(TemaService);
 
   /** Iniciales del correo para el avatar (ej. juan.perez@… → JP). */
   protected readonly iniciales = computed(() => {

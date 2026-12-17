@@ -66,7 +66,7 @@ import { InspectorForm } from './inspector-form';
   `,
   styles: `
     .tabla { overflow-x: auto; }
-    .error { color: #b3261e; }
+    .error { color: light-dark(#b3261e, #fca5a5); }
   `,
 })
 export class InspectoresLista {

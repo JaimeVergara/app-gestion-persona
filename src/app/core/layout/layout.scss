@@ -6,7 +6,7 @@
 .menu {
   width: 260px;
   border: none;
-  border-right: 1px solid rgb(15 23 42 / 0.06);
+  border-right: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
   background: var(--mat-sys-surface);
 
   ::ng-deep .mat-drawer-inner-container {
@@ -53,7 +53,7 @@
   font-weight: 500;
   transition: background 0.15s, color 0.15s;
 
-  &:hover { background: rgb(15 23 42 / 0.04); color: var(--mat-sys-on-surface); }
+  &:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent); color: var(--mat-sys-on-surface); }
 
   &.activo {
     background: var(--mat-sys-primary-container);
@@ -102,9 +102,9 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: rgb(255 255 255 / 0.85);
+  background: color-mix(in srgb, var(--mat-sys-surface) 85%, transparent);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgb(15 23 42 / 0.06);
+  border-bottom: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
 
   .nombre { font-weight: 700; }
 }
@@ -118,3 +118,5 @@
 @media (max-width: 600px) {
   .contenido { padding: 16px; }
 }
+
+.tema-movil { margin-left: auto; }

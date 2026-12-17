@@ -113,13 +113,13 @@ import { environment } from '../../../environments/environment';
       cursor: pointer;
       transition: background 0.15s, box-shadow 0.15s;
     }
-    .google:hover:not(:disabled) { background: #f8fafc; box-shadow: 0 2px 8px rgb(15 23 42 / 0.08); }
+    .google:hover:not(:disabled) { background: #f8fafc; box-shadow: 0 2px 8px color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
     .google:disabled { opacity: 0.7; cursor: progress; }
 
     .error {
       display: flex; align-items: center; gap: 8px; justify-content: center;
       margin: 16px 0 0; padding: 10px 12px; border-radius: 12px;
-      color: #b3261e; background: #fdecea; font-size: 0.85rem;
+      color: light-dark(#b3261e, #fca5a5); background: light-dark(#fdecea, rgb(239 68 68 / 0.2)); font-size: 0.85rem;
     }
     .error mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .ayuda { margin: 24px 0 0; font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }

@@ -167,7 +167,7 @@ const ahoraLocal = () => {
     .volver { margin: 0 0 12px -12px; }
     .aviso-cerrado {
       display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; padding: 12px 16px;
-      border-radius: 14px; background: #eef0f3; color: #475569; font-size: 0.9rem;
+      border-radius: 14px; background: light-dark(#eef0f3, rgb(148 163 184 / 0.18)); color: light-dark(#475569, #cbd5e1); font-size: 0.9rem;
     }
     .aviso-cerrado mat-icon { flex-shrink: 0; }
     .pills { display: flex; gap: 6px; margin-top: 8px; }
@@ -191,7 +191,7 @@ const ahoraLocal = () => {
       .columnas { grid-template-columns: 1fr; }
       .col-bitacora { order: 2; position: static; max-height: none; overflow: visible; }
     }
-    .linea-tiempo { list-style: none; padding: 0; margin: 0 0 0 18px; border-left: 2px solid rgb(15 23 42 / 0.1); }
+    .linea-tiempo { list-style: none; padding: 0; margin: 0 0 0 18px; border-left: 2px solid color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent); }
     .linea-tiempo li { display: flex; gap: 12px; padding-bottom: 16px; margin-left: -19px; }
     .icono {
       flex: none; width: 20px; height: 20px; font-size: 20px; padding: 8px; box-sizing: content-box;
@@ -214,7 +214,7 @@ const ahoraLocal = () => {
       .acciones button { width: 100%; }
       .entrada { padding: 10px 12px; }
     }
-    .error { color: #b3261e; }
+    .error { color: light-dark(#b3261e, #fca5a5); }
   `,
 })
 export class CasoDetalle {

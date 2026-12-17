@@ -155,8 +155,8 @@ import { CasoForm, CasoFormData } from './caso-form';
       margin-bottom: 16px;
     }
     .fila { cursor: pointer; }
-    .fila:hover { background: rgb(15 23 42 / 0.03); }
-    .error, .vencido { color: #b3261e; font-weight: 500; }
+    .fila:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 3%, transparent); }
+    .error, .vencido { color: light-dark(#b3261e, #fca5a5); font-weight: 500; }
     .tarjetas { display: none; }
 
     @media (max-width: 900px) {

@@ -21,6 +21,11 @@
     <div class="usuario">
       <div class="avatar">{{ iniciales() }}</div>
       <div class="email" [title]="auth.usuario()?.email">{{ auth.usuario()?.email }}</div>
+      <button mat-icon-button (click)="tema.alternar()"
+              [attr.aria-label]="tema.tema() === 'oscuro' ? 'Modo claro' : 'Modo oscuro'"
+              [title]="tema.tema() === 'oscuro' ? 'Modo claro' : 'Modo oscuro'">
+        <mat-icon>{{ tema.tema() === 'oscuro' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
       <button mat-icon-button (click)="salir()" aria-label="Cerrar sesión" title="Cerrar sesión">
         <mat-icon>logout</mat-icon>
       </button>
@@ -34,6 +39,9 @@
           <mat-icon>menu</mat-icon>
         </button>
         <span class="nombre">Inspectoría</span>
+        <button mat-icon-button class="tema-movil" (click)="tema.alternar()" aria-label="Cambiar tema">
+          <mat-icon>{{ tema.tema() === 'oscuro' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
       </header>
     }
     <main class="contenido">

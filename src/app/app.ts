@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { TemaService } from './core/tema/tema.service';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -9,4 +10,5 @@ import { RouterOutlet } from '@angular/router';
 })
 export class App {
   protected readonly title = signal('app-gestion-persona');
+  private readonly tema = inject(TemaService);
 }
